@@ -12,7 +12,7 @@ public class TransformationXSLT {
         TransformerFactory factory = new net.sf.saxon.TransformerFactoryImpl();
         Transformer transformer = factory.newTransformer(new StreamSource(new File("4_xslt/PadChest.xsl")));
 
-        transformer.transform(new StreamSource(new File("extrait.xml")), new StreamResult(new File("4_xslt/resultat.html")));
+        transformer.transform(new StreamSource(new File("PadChest.xml")), new StreamResult(new File("4_xslt/resultat.html")));
 
         System.out.println("Transformation terminée !");
     }

@@ -2,16 +2,21 @@ let $paires :=
     for $image in db:get("PadChest")//Image
     let $texte := string($image/LabelsLocalizationsBySentence)
 
-    for $groupe in tokenize($texte, "\],\s*\[")
-    let $valeurs := tokenize(
-        translate($groupe, "[]'", ""),
-        ","
-    ) ! normalize-space(.)
+    for $groupe in tokenize($texte, "\[")
+    let $phrase := substring-before($groupe, "]")
+
+    let $valeurs :=
+        for $valeur in tokenize(
+            translate($phrase, "'", ""),
+            ","
+        )
+        return normalize-space($valeur)
 
     for $label in $valeurs
     for $localisation in $valeurs
 
     where $label != ""
+      and lower-case($label) != "nan"
       and not(starts-with($label, "loc "))
       and starts-with($localisation, "loc ")
 

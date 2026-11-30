@@ -109,7 +109,7 @@ public class ValidationDOM {
                 for (String label : labels.split(",")) {
                     label = label.trim();
 
-                    if (!label.isEmpty()) {
+                    if (!label.isEmpty() && !label.equalsIgnoreCase("nan")) {
                         compteLabels.put(label, compteLabels.getOrDefault(label, 0) + 1);
                     }
                 }

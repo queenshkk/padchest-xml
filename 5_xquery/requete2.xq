@@ -9,6 +9,7 @@ let $labels :=
 return subsequence(
     for $label in $labels
     where $label != ""
+      and lower-case($label) != "nan"
     group by $nom := $label
     let $nombre := count($label)
     order by $nombre descending

@@ -70,7 +70,7 @@ public class MonHandler extends DefaultHandler {
             for (String label : liste) {
                 label = label.trim();
 
-                if (!label.isEmpty()) {
+                if (!label.isEmpty() && !label.equalsIgnoreCase("nan")) {
                     if (compteurLabels.containsKey(label)) {
                         compteurLabels.put(label, compteurLabels.get(label) + 1);
                     } else {

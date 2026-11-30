@@ -5,6 +5,10 @@
 
     <xsl:output method="html" encoding="UTF-8" indent="yes"/>
 
+    <xsl:key name="rapportParId"
+             match="Rapport"
+             use="@id"/>
+
     <xsl:template match="/">
 
         <html>
@@ -158,8 +162,8 @@
 
                                     <p><strong>Rapport médical :</strong>
                                         <xsl:variable name="refRapport" select="@rapportRef"/>
-                                        <xsl:value-of select="/PadChest/Rapports/Rapport[@id = $refRapport]"/>
-                                    </p>
+                                        <xsl:value-of
+                                                select="key('rapportParId', $refRapport)"/>                                    </p>
                                 </details>
                             </td>
 
@@ -169,6 +173,7 @@
                 </table>
             </body>
         </html>
+
 
     </xsl:template>
 </xsl:stylesheet>

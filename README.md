@@ -1,7 +1,9 @@
 # Projet PadChest - XML et BD avancées
 ## 1. Présentation
 Dans ce projet, nous avons dû convertir un fichier CSV contenant des informations sur des radiographies en un fichier XML.
-Ensuite, nous avons utilisé une DTD pour vérifier la structure du XML, SAX pour calculer des statistiques, XSLT pour afficher les données en HTML et BaseX pour faire des requêtes XQuery.
+Ensuite, nous avons utilisé une DTD et un XSD pour vérifier la structure du XML, SAX et DOM pour calculer des statistiques, 
+XSLT pour afficher les données en HTML et BaseX pour exécuter des requêtes XQuery. 
+Nous avons également utilisé RESTXQ pour afficher les résultats des requêtes dans un navigateur.
 
 ## 2. Structure du XML
 Nous avons organisé notre XML de cette manière :
@@ -17,11 +19,13 @@ Pendant la conversion, nous avons dû gérer plusieurs problèmes :
 - Pour la naissance et le sexe, quand la valeur est `nan`, nous n'écrivons pas l'élément dans le XML. Ils sont donc facultatifs dans la DTD et le XSD.
 - Pour les autres champs, nous gardons la valeur du CSV telle quelle.
 - Les années de naissance sont écrites `1930.0` dans le CSV. Nous les avons transformées en `1930`, car l'énoncé demande le format YYYY.
-- Notre programme ignore un dernier enregistrement incomplet. Avec le CSV complet, il n'y en a pas.
+- Si le dernier enregistrement du CSV est incomplet, notre programme signale une erreur afin d'éviter de produire un fichier XML contenant des données incomplètes.
 - Nous avons trouvé deux projections qui n'étaient pas indiquées dans l'énoncé : UNK (8 images) et EXCLUDE (11 images). Nous les avons conservées.
 - Le sexe `O` existe dans les données. Nous l'avons gardé.
 - Un même patient peut avoir plusieurs années de naissance ou plusieurs sexes selon les lignes. Nous gardons la valeur de la première image rencontrée pour ce patient.
 - Nous avons aussi remplacé les caractères spéciaux pour éviter les erreurs dans le XML.
+- Les valeurs nan et les labels vides sont ignorés lors des calculs statistiques, car ils ne correspondent pas à de véritables labels médicaux.
+- Pour le champ LabelsLocalizationsBySentence, nous avons séparé les différentes phrases afin de ne pas associer des labels et des localisations provenant de phrases différentes. Les listes simples sont considérées comme une seule phrase et les valeurs manquantes sont ignorées.
 
 ### Justification de nos choix de modélisation
 Nous avons choisi une structure hiérarchique Patient → Etude → Image, car un patient peut avoir plusieurs études et une étude peut contenir plusieurs images. Cela permet d'éviter de répéter les informations du patient pour chaque radiographie.
@@ -55,7 +59,7 @@ Validation XSD :
 Validation DTD et statistiques DOM :
 .\mvnw.cmd exec:java "-Dexec.mainClass=hepl.xml.laboxml.dom.ValidationDOM"
 
-Transformation XSLT (crée 4_xslt/resultat.html à partir de extrait.xml) :
+Transformation XSLT (crée 4_xslt/resultat.html à partir de PadChest.xml) :
 .\mvnw.cmd exec:java "-Dexec.mainClass=hepl.xml.laboxml.xslt.TransformationXSLT"
 
 Nous avons aussi exécuté les programmes directement dans IntelliJ IDEA, dans cet ordre :
@@ -64,7 +68,7 @@ Nous avons aussi exécuté les programmes directement dans IntelliJ IDEA, dans c
 - ValidationSAX.java pour vérifier le XML et afficher les statistiques.
 - ValidationXSD.java pour valider le XML avec le schéma XSD.
 - ValidationDOM.java pour valider la DTD et calculer les statistiques avec DOM.
-- TransformationXSLT.java pour créer 4_xslt/resultat.html à partir de extrait.xml.
+- TransformationXSLT.java pour créer 4_xslt/resultat.html à partir de PadChest.xml.
 
 - Pour les validations XSD et DOM, nous pouvons choisir de vérifier PadChest.xml ou extrait.xml en modifiant le nom du fichier dans le programme.
 - Pour XQuery, nous avons créé une base de données PadChest dans BaseX avec PadChest.xml (Database > New), puis exécuté les quatre requêtes du dossier 5_xquery.
@@ -109,7 +113,7 @@ Les résultats des programmes sont dans 3_parsing/Resultats_SAX.txt et 3_parsing
 - Requête 1 : 30 123 images contenant loc right.
 - Requête 2 : les 10 labels les plus fréquents. Nous avons retrouvé les mêmes résultats qu'avec SAX.
 - Requête 3 : 4 133 patients avec le label pneumonia, triés par année de naissance. Le label est un paramètre de la requête.
-- Requête 4 : les 10 associations entre labels et localisations les plus fréquentes, à partir de LabelsLocalizationsBySentence. Nous avons associé les valeurs présentes dans une même phrase, et chaque paire est comptée une fois par phrase.
+- Requête 4 : les 10 associations entre labels et localisations les plus fréquentes, à partir de LabelsLocalizationsBySentence. Pour chaque image, nous avons parcouru les différentes phrases et associé les labels aux localisations présentes dans une même phrase. Nous avons ensuite compté les occurrences de chaque paire et trié les résultats par ordre décroissant.
 
 | Paire | Nombre |
 |---|---:|
@@ -139,7 +143,7 @@ Nous avons aussi constaté que certaines données nécessitaient un traitement p
 ## 5. Fonctionnalités supplémentaires — Niveau PRO
 **Validation XSD**
 Nous avons créé un fichier XSD pour mieux vérifier notre XML.
-Nous avons ajouté des règles pour les champs Naissance, Sexe, Projection, Pediatric, MethodProjection, MethodLabel et ImageDir.Nous avons aussi utilisé xs:key et xs:keyref pour vérifier que chaque image fait référence à un rapport médical existant.
+Nous avons ajouté des règles pour les champs Naissance, Sexe, Projection, Pediatric, MethodProjection, MethodLabel et ImageDir. Nous avons aussi utilisé `xs:key` et `xs:keyref` pour vérifier que chaque image fait référence à un rapport médical existant.
 La DTD vérifie la structure mais ne peut pas contrôler le texte des éléments. Le XSD ajoute les énumérations et les types.
 Les listes de labels, de localisations et de codes sont restées en xs:string, car ce sont des listes écrites en texte dans le CSV.
 En validant le fichier complet, nous avons trouvé la projection EXCLUDE, qui n'était pas prévue. Nous l'avons ajoutée au XSD.
@@ -150,12 +154,13 @@ Nous avons créé ValidationDOM.java pour lire le XML avec DOM.
 Nous avons calculé les mêmes statistiques : le nombre d'images, les patients distincts, les images avec loc right, les projections et le top 10 des labels.
 Nous avons obtenu les mêmes résultats qu'avec SAX.
 SAX lit le fichier de haut en bas et ne garde que ses compteurs, alors que DOM construit tout l'arbre du document en mémoire. DOM demande donc beaucoup plus de mémoire.
-Sur notre ordinateur, DOM a fonctionné avec les réglages par défaut de Java. Sur un ordinateur avec moins de mémoire, il pourrait s'arrêter avec une erreur OutOfMemoryError, alors que SAX fonctionnerait toujours.
+Sur notre ordinateur, DOM a fonctionné avec les réglages par défaut de Java. Sur un ordinateur disposant de moins de mémoire, DOM pourrait provoquer une erreur OutOfMemoryError. SAX consomme moins de mémoire, car il ne construit pas l'arbre XML complet.
 
 **Amélioration XSLT**
 Nous avons amélioré notre page HTML en ajoutant du CSS dans le fichier XSLT.
 Nous avons ajouté des couleurs, des espacements et des titres de colonnes qui restent visibles quand on descend dans la page.
 Nous avons également ajouté un bouton « Voir les détails » pour chaque image. Il permet d'afficher les informations complémentaires et le rapport médical associé, sans surcharger le tableau principal.
+Nous avons également utilisé xsl:key pour retrouver les rapports médicaux à partir de leur identifiant. Cela permet d'éviter de parcourir tous les rapports pour chaque image.
 
 **RESTXQ avec BaseX**
 Nous avons utilisé le serveur HTTP de BaseX pour afficher des résultats XQuery dans un navigateur.
