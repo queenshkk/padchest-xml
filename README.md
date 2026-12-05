@@ -173,8 +173,16 @@ Nous avons créé le fichier padchest-rest.xqm et testé 6 adresses :
 - http://localhost:8080/padchest/paires : les 10 paires (label, localisation) les plus fréquentes
 
 ## 6. Répartition du travail
-- Dang Quynh Nguyen : (à compléter)
-- Guillaumy Ntema'A Sonfack Wamba : (à compléter)
+**Ntema'A Sonfack Wamba Guillaumy — étapes 1 et 2 : conversion CSV → XML et structure**
+- Classes entités `Patient`, `Etude` et `Image` (package `model`), qui forment la structure intermédiaire en mémoire.
+- `LectureCSV` : lecture des enregistrements qui s'étendent sur plusieurs lignes (comptage des guillemets) et découpage de chaque enregistrement en champs.
+- `ConversionXML` : regroupement Patient → Etude → Image, rapports stockés une seule fois et référencés par `rapportRef`, traitement des valeurs manquantes, échappement des caractères spéciaux et écriture de `PadChest.xml` en UTF-8.
+- Structure : `PadChest.dtd` et `PadChest.xsd` (types dérivés, énumérations, cardinalités, `xs:key`/`xs:keyref`).
+
+**Dang Quynh Nguyen — étapes 3 à 5 : parsing, XSLT et XQuery**
+- Parsing : `ValidationSAX` et `MonHandler`, `ValidationDOM`, `ValidationXSD`, ainsi que les fichiers de résultats `Resultats_SAX.txt` et `Resultats_DOM.txt`.
+- XSLT : `Extrait.xsl` et `GenerationExtrait` (création de `extrait.xml`), `PadChest.xsl` et `TransformationXSLT` (création de `resultat.html`).
+- XQuery : les quatre requêtes du dossier `5_xquery` et le module RESTXQ `padchest-rest.xqm`.
 
 ## 7. Utilisation de l'IA
 Nous avons utilisé ChatGPT pour nous aider à comprendre certaines notions du cours et à corriger des erreurs dans notre code.
