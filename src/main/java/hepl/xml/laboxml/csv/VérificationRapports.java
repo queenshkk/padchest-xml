@@ -15,7 +15,7 @@ public class VérificationRapports {
 
         try (BufferedReader br = new BufferedReader(new FileReader("PADCHEST_chest_x_ray_images_labels_160K_01.02.19.csv"))) {
 
-            br.readLine(); // Ignorer l'en-tête
+            br.readLine();
 
             String ligne;
 

@@ -1,78 +1,87 @@
 # Projet PadChest - XML et BD avancées
 ## 1. Présentation
 Dans ce projet, nous avons dû convertir un fichier CSV contenant des informations sur des radiographies en un fichier XML.
-Ensuite, nous avons utilisé une DTD et un XSD pour vérifier la structure du XML, SAX et DOM pour calculer des statistiques, 
-XSLT pour afficher les données en HTML et BaseX pour exécuter des requêtes XQuery. 
+Ensuite, nous avons utilisé :
+- DTD et XSD pour vérifier la structure du XML
+- SAX et DOM pour calculer des statistiques
+- XSLT pour afficher les données en HTML
+- BaseX pour exécuter des requêtes XQuery
 Nous avons également utilisé RESTXQ pour afficher les résultats des requêtes dans un navigateur.
 
 ## 2. Structure du XML
 Nous avons organisé notre XML de cette manière :
+```text
+PadChest
+├── Rapports
+│   └── Rapport
+└── Patient
+    └── Etude
+        └── Image
+```
 
-PadChest --> Patient --> Etude --> Image
-
+Les rapports sont regroupés au début du document XML afin d'éviter de répéter le même rapport pour plusieurs images.
 Un patient peut avoir plusieurs études et une étude peut contenir plusieurs images.
+Chaque rapport possède un ID unique. Chaque image possède un attribut IDREF permettant de référencer le rapport qui lui correspond.
 
 ### Problèmes rencontrés avec le CSV
-Pendant la conversion, nous avons dû gérer plusieurs problèmes :
-- Certains enregistrements du CSV occupent plusieurs lignes. Nous les avons donc regroupés avant de les traiter.
+- Certains enregistrements occupent plusieurs lignes. Nous les regroupons avant de les traiter et vérifions qu'ils contiennent 36 champs.
 - Si l'identifiant du patient ou de l'étude est manquant, l'image est ignorée.
-- Pour la naissance et le sexe, quand la valeur est `nan`, nous n'écrivons pas l'élément dans le XML. Ils sont donc facultatifs dans la DTD et le XSD.
-- Pour les autres champs, nous gardons la valeur du CSV telle quelle.
-- Les années de naissance sont écrites `1930.0` dans le CSV. Nous les avons transformées en `1930`, car l'énoncé demande le format YYYY.
-- Si le dernier enregistrement du CSV est incomplet, notre programme signale une erreur afin d'éviter de produire un fichier XML contenant des données incomplètes.
-- Nous avons trouvé deux projections qui n'étaient pas indiquées dans l'énoncé : UNK (8 images) et EXCLUDE (11 images). Nous les avons conservées.
-- Le sexe `O` existe dans les données. Nous l'avons gardé.
-- Un même patient peut avoir plusieurs années de naissance ou plusieurs sexes selon les lignes. Nous gardons la valeur de la première image rencontrée pour ce patient.
-- Nous avons aussi remplacé les caractères spéciaux pour éviter les erreurs dans le XML.
-- Les valeurs nan et les labels vides sont ignorés lors des calculs statistiques, car ils ne correspondent pas à de véritables labels médicaux.
-- Pour le champ LabelsLocalizationsBySentence, nous avons séparé les différentes phrases afin de ne pas associer des labels et des localisations provenant de phrases différentes. Les listes simples sont considérées comme une seule phrase et les valeurs manquantes sont ignorées.
+- Les valeurs manquantes de naissance et de sexe ne sont pas écrites dans le XML.
+- Les années de naissance sont converties de `1930.0` en `1930`.
+- En cas d'informations contradictoires pour un patient, nous conservons celles du premier enregistrement.
+- Les projections `UNK` (8 images) et `EXCLUDE` (11 images), ainsi que le sexe `O`, sont conservés.
+- Les caractères spéciaux sont échappés pour respecter la syntaxe XML.
+- Un dernier enregistrement incomplet provoque une erreur.
+- Les labels vides et les valeurs `nan` sont ignorés dans les statistiques de fréquence des labels.
+- Dans XQuery, les labels et les localisations sont associés uniquement au sein d'une même phrase.
 
 ### Justification de nos choix de modélisation
-Nous avons choisi une structure hiérarchique Patient → Etude → Image, car un patient peut avoir plusieurs études et une étude peut contenir plusieurs images. Cela permet d'éviter de répéter les informations du patient pour chaque radiographie.
-Nous avons placé les rapports médicaux dans un élément Rapports séparé, car plusieurs images peuvent partager le même rapport. Dans notre extrait de 200 images, il n'y a que 130 rapports différents. Cette organisation permet de stocker chaque rapport une seule fois.
-Nous avons utilisé des attributs id de type ID pour identifier les éléments et un attribut rapportRef de type IDREF pour relier chaque image à son rapport médical.
-Enfin, nous avons choisi de représenter les identifiants et les références par des attributs XML, tandis que les informations comme la naissance, le sexe, la projection et les labels sont représentées par des éléments XML. Les labels, les localisations et les codes CUI sont gardés sous forme de texte, comme dans le CSV.
+La hiérarchie Patient → Etude → Image permet d'éviter de répéter les informations du patient pour chaque radiographie.
+Les rapports sont regroupés dans un élément Rapports, car plusieurs images peuvent partager le même rapport.
+Les attributs id (ID) et rapportRef (IDREF) permettent d'identifier les éléments et de relier chaque image à son rapport.
+Les identifiants et les références sont représentés par des attributs, tandis que les autres informations sont représentées par des éléments XML.
+Les labels, les localisations et les codes CUI sont conservés sous forme de texte, comme dans le CSV, afin de simplifier la conversion.
 
 ## 3. Exécution du projet
-Nous avons utilisé Java, Maven, Saxon-HE et BaseX.
+**Dans IntelliJ**
+1. Ouvrir un terminal dans le dossier du projet et exécuter :
+    .\mvnw.cmd clean compile
 
 Le fichier CSV doit être placé à la racine du projet.
+2. Conversion CSV --> XML
+    .\mvnw.cmd exec:java "-Dexec.mainClass=hepl.xml.laboxml.conversion.ConversionXML"
 
-- Pour compiler le projet, ouvrir un terminal dans le dossier du projet et exécuter :
+3. Génération de l'extrait XML (200)
+    .\mvnw.cmd exec:java "-Dexec.mainClass=hepl.xml.laboxml.xslt.GenerationExtrait"
 
-.\mvnw.cmd clean compile
+4. Validation DTD et statistiques SAX
+    .\mvnw.cmd exec:java "-Dexec.mainClass=hepl.xml.laboxml.sax.ValidationSAX"
 
-- Pour lancer les programmes depuis le terminal :
+5. Validation XSD
+    .\mvnw.cmd exec:java "-Dexec.mainClass=hepl.xml.laboxml.xsd.ValidationXSD"
 
-Conversion CSV vers XML (crée PadChest.xml) :
-.\mvnw.cmd exec:java "-Dexec.mainClass=hepl.xml.laboxml.conversion.ConversionXML"
+6. Validation DTD et statistiques DOM
+    .\mvnw.cmd exec:java "-Dexec.mainClass=hepl.xml.laboxml.dom.ValidationDOM"
 
-Génération de l'extrait XML (200 images, crée extrait.xml) :
-.\mvnw.cmd exec:java "-Dexec.mainClass=hepl.xml.laboxml.xslt.GenerationExtrait"
+7. Transformation XSLT
+    .\mvnw.cmd exec:java "-Dexec.mainClass=hepl.xml.laboxml.xslt.TransformationXSLT"
+Ouvrir le fichier 4_xslt/resultat.html dans un navigateur.
 
-Validation DTD et statistiques SAX :
-.\mvnw.cmd exec:java "-Dexec.mainClass=hepl.xml.laboxml.sax.ValidationSAX"
+**Dans BaseX GUI 12.4**
+1. Ouvrir Database → New
+2. Sélectionner le fichier PadChest.xml
+3. Nommer la base de données PadChest
+4. Ouvrir et exécuter les quatre requêtes du dossier 5_xquery
 
-Validation XSD :
-.\mvnw.cmd exec:java "-Dexec.mainClass=hepl.xml.laboxml.xsd.ValidationXSD"
-
-Validation DTD et statistiques DOM :
-.\mvnw.cmd exec:java "-Dexec.mainClass=hepl.xml.laboxml.dom.ValidationDOM"
-
-Transformation XSLT (crée 4_xslt/resultat.html à partir de PadChest.xml) :
-.\mvnw.cmd exec:java "-Dexec.mainClass=hepl.xml.laboxml.xslt.TransformationXSLT"
-
-Nous avons aussi exécuté les programmes directement dans IntelliJ IDEA, dans cet ordre :
-- ConversionXML.java pour créer PadChest.xml.
-- GenerationExtrait.java pour créer extrait.xml contenant 200 images et leurs rapports associés.
-- ValidationSAX.java pour vérifier le XML et afficher les statistiques.
-- ValidationXSD.java pour valider le XML avec le schéma XSD.
-- ValidationDOM.java pour valider la DTD et calculer les statistiques avec DOM.
-- TransformationXSLT.java pour créer 4_xslt/resultat.html à partir de PadChest.xml.
-
-- Pour les validations XSD et DOM, nous pouvons choisir de vérifier PadChest.xml ou extrait.xml en modifiant le nom du fichier dans le programme.
-- Pour XQuery, nous avons créé une base de données PadChest dans BaseX avec PadChest.xml (Database > New), puis exécuté les quatre requêtes du dossier 5_xquery.
-- Pour RESTXQ, nous avons copié padchest-rest.xqm dans le dossier webapp de BaseX et lancé « BaseX HTTP Server (Start) ».
+**Pour RESTXQ**
+Copier padchest-rest.xqm dans le dossier webapp de BaseX, puis lancer BaseX HTTP Server (Start)
+Tester les adresses suivantes dans un navigateur :
+- localhost:8080/padchest/images
+- localhost:8080/padchest/patients
+- localhost:8080/padchest/right
+- localhost:8080/padchest/labels
+- localhost:8080/padchest/patients/pneumonia
+- localhost:8080/padchest/paires
 
 ## 4. Résultats
 **Statistiques SAX et DOM (mêmes résultats) :**
@@ -129,21 +138,16 @@ Les résultats des programmes sont dans 3_parsing/Resultats_SAX.txt et 3_parsing
 | pleural effusion \| loc left | 5 370 |
 
 ### Observations sur les données
-L'analyse du fichier PadChest nous a permis de faire plusieurs observations :
-
-- Nous avons obtenu **160 861 images pour 67 625 patients**. Certains patients possèdent donc plusieurs radiographies.
-- La projection **PA est la plus fréquente**, avec 91 728 images, suivie de la projection L avec 49 579 images.
-- Le label **normal** est le plus fréquent, avec 50 616 occurrences.
-- Nous avons trouvé **30 123 images** contenant la localisation `loc right`.
-- Certaines associations entre labels et localisations sont particulièrement fréquentes, par exemple `cardiomegaly` avec `loc cardiac` (16 714 occurrences) et `aortic elongation` avec `loc aortic` (10 953 occurrences).
-- Plusieurs images partagent le même rapport (130 rapports pour 200 images dans l'extrait), ce qui justifie notre utilisation de `ID/IDREF`.
-
-Nous avons aussi constaté que certaines données nécessitaient un traitement particulier : les projections `UNK` et `EXCLUDE`, des valeurs de naissance comme `1930.0`, ainsi que des valeurs de sexe comme `O` ou `nan`.
+Plusieurs patients possèdent plusieurs radiographies.
+La projection PA et le label normal sont les plus fréquents.
+Certaines associations sont particulièrement fréquentes, notamment cardiomegaly avec loc cardiac.
+Plusieurs images partagent un même rapport médical, ce qui justifie l'utilisation de ID/IDREF.
 
 ## 5. Fonctionnalités supplémentaires — Niveau PRO
 **Validation XSD**
 Nous avons créé un fichier XSD pour mieux vérifier notre XML.
-Nous avons ajouté des règles pour les champs Naissance, Sexe, Projection, Pediatric, MethodProjection, MethodLabel et ImageDir. Nous avons aussi utilisé `xs:key` et `xs:keyref` pour vérifier que chaque image fait référence à un rapport médical existant.
+Nous avons ajouté des règles pour les champs Naissance, Sexe, Projection, Pediatric, MethodProjection, MethodLabel et ImageDir. 
+Nous avons aussi utilisé `xs:key` et `xs:keyref` pour vérifier que chaque image fait référence à un rapport médical existant.
 La DTD vérifie la structure mais ne peut pas contrôler le texte des éléments. Le XSD ajoute les énumérations et les types.
 Les listes de labels, de localisations et de codes sont restées en xs:string, car ce sont des listes écrites en texte dans le CSV.
 En validant le fichier complet, nous avons trouvé la projection EXCLUDE, qui n'était pas prévue. Nous l'avons ajoutée au XSD.
@@ -173,20 +177,19 @@ Nous avons créé le fichier padchest-rest.xqm et testé 6 adresses :
 - http://localhost:8080/padchest/paires : les 10 paires (label, localisation) les plus fréquentes
 
 ## 6. Répartition du travail
-**Ntema'A Sonfack Wamba Guillaumy — étapes 1 et 2 : conversion CSV → XML et structure**
-- Classes entités `Patient`, `Etude` et `Image` (package `model`), qui forment la structure intermédiaire en mémoire.
-- `LectureCSV` : lecture des enregistrements qui s'étendent sur plusieurs lignes (comptage des guillemets) et découpage de chaque enregistrement en champs.
-- `ConversionXML` : regroupement Patient → Etude → Image, rapports stockés une seule fois et référencés par `rapportRef`, traitement des valeurs manquantes, échappement des caractères spéciaux et écriture de `PadChest.xml` en UTF-8.
-- Structure : `PadChest.dtd` et `PadChest.xsd` (types dérivés, énumérations, cardinalités, `xs:key`/`xs:keyref`).
+**Ntema'A Sonfack Wamba Guillaumy**
+- Conversion du fichier CSV vers XML
+- Création des classes Java et gestion des données
+- Réalisation de la DTD et du XSD
 
-**Dang Quynh Nguyen — étapes 3 à 5 : parsing, XSLT et XQuery**
-- Parsing : `ValidationSAX` et `MonHandler`, `ValidationDOM`, `ValidationXSD`, ainsi que les fichiers de résultats `Resultats_SAX.txt` et `Resultats_DOM.txt`.
-- XSLT : `Extrait.xsl` et `GenerationExtrait` (création de `extrait.xml`), `PadChest.xsl` et `TransformationXSLT` (création de `resultat.html`).
-- XQuery : les quatre requêtes du dossier `5_xquery` et le module RESTXQ `padchest-rest.xqm`.
+Nguyen Dang Quynh Tram
+- Validation et calcul des statistiques avec SAX et DOM, validation XSD
+- Génération de l'extrait XML et création de la page HTML avec XSLT
+- Réalisation des requêtes XQuery et du service RESTXQ
 
 ## 7. Utilisation de l'IA
 Nous avons utilisé ChatGPT pour nous aider à comprendre certaines notions du cours et à corriger des erreurs dans notre code.
-Par exemple, ChatGPT nous a aidés à gérer les enregistrements du CSV sur plusieurs lignes et la dernière ligne incomplète.
+Par exemple, ChatGPT nous a aidés à gérer les enregistrements du CSV sur plusieurs lignes.
 Nous l'avons aussi utilisé pour comprendre et corriger nos requêtes XQuery, notre fichier XSD, le programme DOM et RESTXQ.
 ChatGPT nous a également aidés à comprendre les références ID/IDREF, à organiser les rapports médicaux partagés et à créer la génération de extrait.xml avec XSLT.
 Pour la version finale, nous avons aussi utilisé Claude pour relire le projet. Il nous a signalé les problèmes (CSV tronqué, copies de code en double, extrait trop gros, XSD trop permissif) et nous a expliqué comment les corriger. Nous avons fait les modifications nous-mêmes dans IntelliJ, puis nous avons tout retesté (programmes Java, BaseX et adresses RESTXQ).
