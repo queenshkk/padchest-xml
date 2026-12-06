@@ -156,7 +156,7 @@ Plusieurs images partagent un même rapport médical, ce qui justifie l'utilisat
 - Création des classes Java et gestion des données
 - Réalisation de la DTD et du XSD
 
-Nguyen Dang Quynh Tram
+**Nguyen Dang Quynh Tram**
 - Validation et calcul des statistiques avec SAX et DOM, validation XSD
 - Génération de l'extrait XML et création de la page HTML avec XSLT
 - Réalisation des requêtes XQuery et du service RESTXQ
